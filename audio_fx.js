@@ -1,5 +1,5 @@
 
-const AudioEngine = {
+window.AudioEngine = {
     ctx: null,
     init() {
         if (!this.ctx) {
@@ -18,7 +18,6 @@ const AudioEngine = {
         gain.connect(this.ctx.destination);
 
         if (type === 'water') {
-            // Efek tetesan air embun lembut (frequency sweep naik)
             osc.type = 'sine';
             osc.frequency.setValueAtTime(520, now);
             osc.frequency.exponentialRampToValueAtTime(1280, now + 0.14);
@@ -28,7 +27,6 @@ const AudioEngine = {
             osc.start(now);
             osc.stop(now + 0.23);
         } else if (type === 'crystal') {
-            // Lonceng kristal bening
             osc.type = 'triangle';
             osc.frequency.setValueAtTime(1560, now);
             osc.frequency.exponentialRampToValueAtTime(1180, now + 0.25);
@@ -37,7 +35,6 @@ const AudioEngine = {
             osc.start(now);
             osc.stop(now + 0.36);
         } else {
-            // Klik kayu tasbih fisik
             osc.type = 'sine';
             osc.frequency.setValueAtTime(220, now);
             osc.frequency.exponentialRampToValueAtTime(75, now + 0.05);
@@ -62,4 +59,3 @@ const AudioEngine = {
         }
     }
 };
-              
