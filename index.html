@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>Tasbih Digital Lux - Python Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://pyscript.net/releases/2024.11.1/core.css">
+    <script type="module" src="https://pyscript.net/releases/2024.11.1/core.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Orbitron:wght@600;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body id="app-body" class="flex flex-col items-center justify-between p-4 bg-cover bg-center bg-fixed">
+
+    <header class="w-full max-w-4xl flex flex-wrap items-center justify-between gap-2.5 bg-slate-900/80 backdrop-blur-md border border-slate-800 px-4 py-3 rounded-2xl z-30">
+        <div class="flex items-center gap-2.5">
+            <div class="w-3 h-3 rounded-full bg-emerald-400 animate-ping"></div>
+            <div>
+                <h1 class="font-bold text-sm sm:text-lg tracking-wide text-white">TASBIH DIGITAL LUX</h1>
+                <p id="user-badge" class="text-[11px] text-slate-400">Mode Tamu</p>
+            </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+            <button id="btn-open-specs" class="hidden px-3 py-1.5 text-xs font-semibold rounded-xl bg-amber-500/20 text-amber-300 border border-amber-500/40">Spesifikasi Akun (Owner)</button>
+            <button id="btn-open-download" class="px-3 py-1.5 text-xs font-semibold rounded-xl bg-teal-500/20 text-teal-300 border border-teal-500/40">Download HP</button>
+            <button id="btn-open-theme" class="px-3 py-1.5 text-xs font-semibold rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">Desain &amp; Fisik</button>
+            <button id="btn-open-setting" class="px-3 py-1.5 text-xs font-semibold rounded-xl bg-sky-500/20 text-sky-300 border border-sky-500/40">Setting</button>
+            <button id="btn-open-auth" class="px-3 py-1.5 text-xs font-semibold rounded-xl bg-indigo-600 text-white shadow">Login / Daftar</button>
+            <button id="btn-logout" class="hidden px-3 py-1.5 text-xs font-semibold rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/40">Keluar</button>
+        </div>
+    </header>
+
+    <main class="flex-1 flex flex-col items-center justify-center my-5 w-full max-w-md">
+        <div class="w-full bg-slate-900/75 border border-slate-800 rounded-2xl p-3 mb-5 text-center backdrop-blur-md">
+            <select id="zikir-select" class="bg-slate-800 text-xs text-slate-200 rounded-lg px-3 py-1.5 border border-slate-700 mb-2 focus:outline-none">
+                <option value="subhanallah">Subhanallah (33x)</option>
+                <option value="alhamdulillah">Alhamdulillah (33x)</option>
+                <option value="allahuakbar">Allahu Akbar (33x)</option>
+                <option value="istighfar">Astaghfirullah (100x)</option>
+                <option value="shalawat">Shalawat Nabi (100x)</option>
+            </select>
+            <p id="zikir-arab" class="font-arab text-2xl text-emerald-300 leading-relaxed">سُبْحَانَ اللَّهِ</p>
+            <p id="zikir-latin" class="text-xs text-slate-300">Subhanallah — Maha Suci Allah</p>
+        </div>
+
+        <div id="tasbih-device" class="tasbih-wrapper shape-classic tex-glossy flex flex-col items-center justify-between p-7 relative">
+            <div id="diamond-container" class="absolute inset-0 pointer-events-none"></div>
+            <div class="w-full bg-slate-950/90 border-2 border-slate-700/80 rounded-2xl p-3.5 shadow-inner z-10 mt-3">
+                <div class="flex justify-between items-center text-[10px] text-slate-400 mb-1">
+                    <button id="btn-quick-target" title="Ketuk untuk ubah target" class="hover:text-emerald-300 transition cursor-pointer">
+                        TARGET: <strong id="target-display" class="text-emerald-400 underline decoration-dotted">33</strong>
+                    </button>
+                    <span>PUTARAN: <strong id="lap-display" class="text-amber-400">0</strong></span>
+                </div>
+                <div id="counter-display" class="font-lcd text-4xl sm:text-5xl text-right text-emerald-400 tracking-wider">0000</div>
+            </div>
+            <div class="w-full flex justify-end px-2 z-10">
+                <button id="btn-reset-session" title="Reset Hitungan Sesi" class="w-7 h-7 rounded-full bg-slate-800 border border-slate-600 text-[10px] text-slate-300 hover:bg-rose-600 hover:text-white transition shadow">R</button>
+            </div>
+            <button id="btn-count" class="btn-zikir w-32 h-32 rounded-full flex flex-col items-center justify-center z-10 mb-2 cursor-pointer">
+                <span class="w-4 h-4 rounded-full bg-white/30 mb-1"></span>
+                <span class="text-[11px] font-bold tracking-widest uppercase text-white/90">ZIKIR</span>
+            </button>
+        </div>
+
+        <div class="w-full mt-6 bg-slate-900/80 backdrop-blur-md border border-slate-800 rounded-2xl p-4 flex items-center justify-between shadow-xl">
+            <div>
+                <p class="text-xs text-slate-400">Total Zikir Keseluruhan</p>
+                <p id="total-zikir-display" class="font-lcd text-2xl font-bold text-white mt-0.5">0</p>
+            </div>
+            <button id="btn-reset-total" class="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/40 text-xs font-semibold transition">Reset Total ke 0</button>
+        </div>
+    </main>
+
+    <!-- MODAL DOWNLOAD UNTUK HP -->
+    <div id="modal-download" class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-slate-900 border border-teal-500/40 rounded-2xl w-full max-w-md p-5 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+                <h2 class="text-base font-bold text-teal-400">Download &amp; Simpan di HP</h2>
+                <button id="close-download" class="text-slate-400 hover:text-white text-xl">&times;</button>
+            </div>
+            <div class="bg-slate-800/75 p-3.5 rounded-xl space-y-2 text-xs text-slate-300">
+                <p class="font-bold text-white">1. Pasang sebagai Aplikasi di Layar Utama HP:</p>
+                <p>• <strong>Android (Chrome):</strong> Ketuk ikon titik tiga (<strong>⋮</strong>) di pojok kanan atas browser, lalu pilih <strong>Tambahkan ke layar utama</strong> / <strong>Install aplikasi</strong>.</p>
+                <p>• <strong>iPhone (Safari):</strong> Ketuk ikon <strong>Bagikan (Share)</strong> di bawah, lalu pilih <strong>Tambah ke Layar Utama</strong>.</p>
+            </div>
+            <div class="bg-slate-800/75 p-3.5 rounded-xl space-y-2.5 text-xs text-slate-300">
+                <p class="font-bold text-white">2. Unduh Laporan &amp; Cadangan Data Zikir (.TXT):</p>
+                <p class="text-[11px] text-slate-400">Simpan catatan total zikir dan akun Anda langsung ke folder Download HP.</p>
+                <button id="btn-download-backup" class="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-semibold text-xs transition">Download Catatan Zikir ke HP</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL SETTING TERPUSAT -->
+    <div id="modal-setting" class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-5 shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+                <h2 class="text-base font-bold text-sky-400">Setting Target, Audio, Getar &amp; Background</h2>
+                <button id="close-setting" class="text-slate-400 hover:text-white text-xl">&times;</button>
+            </div>
+
+            <!-- 1. TARGET ZIKIR KUSTOM -->
+            <div class="bg-slate-800/70 p-3 rounded-xl space-y-2.5">
+                <p class="text-xs font-bold text-teal-400 uppercase">1. Atur Target Zikir Sendiri</p>
+                <div>
+                    <label class="block text-[11px] text-slate-400 mb-1">Jumlah Target Hitungan (Angka Bebas)</label>
+                    <input id="set-custom-target" type="number" min="1" max="1000000" value="33" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm font-lcd text-emerald-400 focus:outline-none focus:border-teal-500">
+                </div>
+                <div class="grid grid-cols-4 gap-1.5">
+                    <button id="preset-33" type="button" class="py-1 rounded-lg bg-slate-700 hover:bg-teal-600 text-xs font-semibold text-white">33</button>
+                    <button id="preset-99" type="button" class="py-1 rounded-lg bg-slate-700 hover:bg-teal-600 text-xs font-semibold text-white">99</button>
+                    <button id="preset-100" type="button" class="py-1 rounded-lg bg-slate-700 hover:bg-teal-600 text-xs font-semibold text-white">100</button>
+                    <button id="preset-1000" type="button" class="py-1 rounded-lg bg-slate-700 hover:bg-teal-600 text-xs font-semibold text-white">1000</button>
+                </div>
+                <label class="flex items-center justify-between text-xs text-slate-200 pt-1">
+                    <span>Pertahankan target ini saat ganti bacaan</span>
+                    <input id="set-target-lock" type="checkbox" checked class="w-4 h-4 accent-teal-500">
+                </label>
+            </div>
+
+            <!-- 2. AUDIO & LAFAL -->
+            <div class="bg-slate-800/70 p-3 rounded-xl space-y-2.5">
+                <p class="text-xs font-bold text-emerald-400 uppercase">2. Pengaturan Suara &amp; Lafal</p>
+                <label class="flex items-center justify-between text-xs text-slate-200">
+                    <span>Suara Efek Klik</span>
+                    <input id="set-sfx-on" type="checkbox" checked class="w-4 h-4 accent-emerald-500">
+                </label>
+                <div>
+                    <label class="block text-[11px] text-slate-400 mb-1">Jenis Suara Efek</label>
+                    <select id="set-sfx-type" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
+                        <option value="water">Tetesan Air Embun (Menenangkan)</option>
+                        <option value="crystal">Lonceng Kristal Lembut</option>
+                        <option value="wood">Klik Kayu Tasbih Asli</option>
+                    </select>
+                </div>
+                <label class="flex items-center justify-between text-xs text-slate-200 pt-1">
+                    <span>Suara Bacaan Zikir (Lafal)</span>
+                    <input id="set-voice-on" type="checkbox" checked class="w-4 h-4 accent-emerald-500">
+                </label>
+                <button id="btn-test-audio" class="w-full py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-[11px] text-sky-300 font-semibold">Tes Suara Sekarang</button>
+            </div>
+
+            <!-- 3. GETARAN -->
+            <div class="bg-slate-800/70 p-3 rounded-xl space-y-2">
+                <p class="text-xs font-bold text-amber-400 uppercase">3. Getaran Haptik</p>
+                <label class="flex items-center justify-between text-xs text-slate-200">
+                    <span>Aktifkan Getaran Saat Dipencet</span>
+                    <input id="set-vibrate-on" type="checkbox" checked class="w-4 h-4 accent-amber-500">
+                </label>
+            </div>
+
+            <!-- 4. BACKGROUND -->
+            <div class="bg-slate-800/70 p-3 rounded-xl space-y-2.5">
+                <p class="text-xs font-bold text-indigo-400 uppercase">4. Edit Background Sesuka Hati</p>
+                <div>
+                    <label class="block text-[11px] text-slate-400 mb-1">Tema Latar Belakang</label>
+                    <select id="set-bg-preset" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
+                        <option value="default">Malam Gelap Klasik (Default)</option>
+                        <option value="masjid">Hijau Malam Nabawi</option>
+                        <option value="sky">Langit Biru Malam</option>
+                        <option value="custom-color">Warna Solid Pilihan Sendiri</option>
+                        <option value="custom-image">Gambar / Foto dari Galeri</option>
+                    </select>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-xs text-slate-300">Pilih Warna Latar:</span>
+                    <input id="set-bg-color" type="color" value="#0f172a" class="w-10 h-7 rounded bg-transparent border border-slate-600">
+                </div>
+                <div>
+                    <label class="block text-[11px] text-slate-400 mb-1">Unggah Gambar Background:</label>
+                    <input id="set-bg-file" type="file" accept="image/*" class="w-full text-[11px] text-slate-300 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-indigo-600 file:text-white">
+                </div>
+            </div>
+
+            <button id="btn-save-setting" class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-semibold text-xs">Simpan Semua Setting</button>
+        </div>
+    </div>
+
+    <!-- MODAL AUTH -->
+    <div id="modal-auth" class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-6 shadow-2xl">
+            <div class="flex justify-between items-center mb-4">
+                <h2 id="auth-title" class="text-lg font-bold text-white">Masuk ke Akun Tasbih</h2>
+                <button id="close-auth" class="text-slate-400 hover:text-white text-xl">&times;</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2 bg-slate-800 p-1 rounded-xl mb-4">
+                <button id="tab-login" class="py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white">Login</button>
+                <button id="tab-register" class="py-1.5 text-xs font-semibold rounded-lg text-slate-300">Daftar Baru</button>
+            </div>
+            <div class="space-y-3">
+                <div id="field-fullname" class="hidden">
+                    <label class="block text-xs text-slate-400 mb-1">Nama Lengkap</label>
+                    <input id="input-fullname" type="text" placeholder="Nama lengkap Anda" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Username</label>
+                    <input id="input-username" type="text" placeholder="Username" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Password</label>
+                    <input id="input-password" type="password" placeholder="Password" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+                </div>
+                <p id="auth-msg" class="text-xs text-rose-400 min-h-[16px]"></p>
+                <button id="btn-submit-auth" class="w-full py-2.5 rounded-xl bg-indigo-600 text-white font-semibold text-sm">Masuk Sekarang</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL SPESIFIKASI AKUN (KHUSUS OWNER) -->
+    <div id="modal-specs" class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-slate-900 border border-amber-500/40 rounded-2xl w-full max-w-lg p-6 shadow-2xl">
+            <div class="flex justify-between items-center mb-4 border-b border-slate-800 pb-3">
+                <h2 class="text-base font-bold text-amber-400">Panel Pemilik: Spesifikasi Semua Akun</h2>
+                <button id="close-specs" class="text-slate-400 hover:text-white text-xl">&times;</button>
+            </div>
+            <div id="specs-content" class="space-y-3 text-xs text-slate-300 max-h-[65vh] overflow-y-auto pr-1"></div>
+        </div>
+    </div>
+
+    <!-- MODAL DESAIN & FISIK -->
+    <div id="modal-theme" class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-6 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+                <h2 class="text-lg font-bold text-emerald-400">Kustomisasi Fisik &amp; Berlian</h2>
+                <button id="close-theme" class="text-slate-400 hover:text-white text-xl">&times;</button>
+            </div>
+            <div>
+                <label class="block text-xs text-slate-400 mb-1.5">Bentuk Tasbih</label>
+                <select id="opt-shape" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                    <option value="shape-classic">Klasik Ergonomis</option>
+                    <option value="shape-capsule">Kapsul Modern</option>
+                    <option value="shape-octagon">Oktagon Potongan Permata</option>
+                    <option value="shape-pebble">Lingkaran Pebble</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs text-slate-400 mb-1.5">Warna Cahaya Pinggir &amp; Bodi</label>
+                <select id="opt-color" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                    <option value="emerald">Zamrud Mekah (Hijau Neon)</option>
+                    <option value="gold">Emas Kerajaan (Gold Glow)</option>
+                    <option value="sapphire">Safir Biru (Sky &amp; Royal Blue)</option>
+                    <option value="rosegold">Rose Gold Berlian</option>
+                    <option value="amethyst">Ungu Amethyst</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs text-slate-400 mb-1.5">Material Fisik</label>
+                <select id="opt-texture" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                    <option value="tex-glossy">Kristal Glossy</option>
+                    <option value="tex-matte">Matte Doft</option>
+                    <option value="tex-metallic">Titanium Metalik</option>
+                    <option value="tex-wood">Kayu Oud Klasik</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs text-slate-400 mb-1.5">Ornamen Berlian Kecil</label>
+                <select id="opt-diamonds" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                    <option value="24">24 Berlian Penuh Bezel</option>
+                    <option value="12">12 Berlian Mahkota</option>
+                    <option value="0">Minimalis Tanpa Berlian</option>
+                </select>
+            </div>
+            <button id="btn-save-theme" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-semibold text-xs">Terapkan &amp; Simpan</button>
+        </div>
+    </div>
+
+    <script type="py" src="main.py"></script>
+</body>
+</html>
