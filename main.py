@@ -1,10 +1,9 @@
 
 import json
 from datetime import datetime
-from js import document, window, localStorage, navigator, AudioEngine, FileReader
+from js import document, window, localStorage, navigator, FileReader
 from pyodide.ffi import create_proxy
 
-# Daftar username pemilik yang diizinkan melihat Spesifikasi Akun
 OWNER_USERNAMES = ["fadhil", "fadilpamungkas095", "admin"]
 
 ZIKIR_DATA = {
@@ -24,26 +23,70 @@ COLOR_THEMES = {
 }
 
 state = {
-    "auth_mode": "login",
-    "current_user": None,
-    "zikir_key": "subhanallah",
-    "session_count": 0,
-    "total_count": 0,
-    "target": 33,
-    "shape": "shape-classic",
-    "color": "emerald",
-    "texture": "tex-glossy",
-    "diamonds": 24,
+    "auth_mode": "login", "current_user": None, "zikir_key": "subhanallah",
+    "session_count": 0, "total_count": 0, "target": 33,
+    "shape": "shape-classic", "color": "emerald", "texture": "tex-glossy", "diamonds": 24,
     "settings": {
-        "sfx_on": True,
-        "sfx_type": "water",
-        "voice_on": True,
-        "vibrate_on": True,
-        "bg_preset": "default",
-        "bg_color": "#0f172a",
-        "bg_image": ""
+        "sfx_on": True, "sfx_type": "water", "voice_on": True, "vibrate_on": True,
+        "bg_preset": "default", "bg_color": "#0f172a", "bg_image": ""
     }
 }
+
+_audio_ctx = None
+
+def play_sfx_py(sfx_type):
+    global _audio_ctx
+    if _audio_ctx is None:
+        AudioCtx = getattr(window, "AudioContext", None) or getattr(window, "webkitAudioContext", None)
+        if AudioCtx:
+            _audio_ctx = AudioCtx.new()
+    if not _audio_ctx:
+        return
+    if _audio_ctx.state == "suspended":
+        _audio_ctx.resume()
+    now = _audio_ctx.currentTime
+    osc = _audio_ctx.createOscillator()
+    gain = _audio_ctx.createGain()
+    osc.connect(gain)
+    gain.connect(_audio_ctx.destination)
+    if sfx_type == "water":
+        osc.type = "sine"
+        osc.frequency.setValueAtTime(520, now)
+        osc.frequency.exponentialRampToValueAtTime(1280, now + 0.14)
+        gain.gain.setValueAtTime(0.01, now)
+        gain.gain.linearRampToValueAtTime(0.32, now + 0.02)
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22)
+        osc.start(now)
+        osc.stop(now + 0.23)
+    elif sfx_type == "crystal":
+        osc.type = "triangle"
+        osc.frequency.setValueAtTime(1560, now)
+        osc.frequency.exponentialRampToValueAtTime(1180, now + 0.25)
+        gain.gain.setValueAtTime(0.25, now)
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35)
+        osc.start(now)
+        osc.stop(now + 0.36)
+    else:
+        osc.type = "sine"
+        osc.frequency.setValueAtTime(220, now)
+        osc.frequency.exponentialRampToValueAtTime(75, now + 0.05)
+        gain.gain.setValueAtTime(0.4, now)
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06)
+        osc.start(now)
+        osc.stop(now + 0.07)
+
+def trigger_feedback():
+    st = state["settings"]
+    if st["sfx_on"]:
+        play_sfx_py(st["sfx_type"])
+    if st["voice_on"] and hasattr(window, "speechSynthesis"):
+        window.speechSynthesis.cancel()
+        utter = window.SpeechSynthesisUtterance.new(ZIKIR_DATA[state["zikir_key"]]["voice"])
+        utter.lang = "id-ID"
+        utter.rate = 1.15
+        window.speechSynthesis.speak(utter)
+    if st["vibrate_on"] and hasattr(navigator, "vibrate"):
+        navigator.vibrate(28)
 
 def get_users():
     raw = localStorage.getItem("tasbih_py_users")
@@ -56,12 +99,10 @@ def detect_device_specs():
     ua = str(navigator.userAgent)
     os_name = "Android" if "Android" in ua else "iOS" if ("iPhone" in ua or "iPad" in ua) else "Windows" if "Win" in ua else "Linux/Mac"
     return {
-        "os": os_name,
-        "platform": str(navigator.platform or "-"),
+        "os": os_name, "platform": str(navigator.platform or "-"),
         "resolusi_layar": f"{window.screen.width}x{window.screen.height} px",
         "cpu_cores": str(getattr(navigator, "hardwareConcurrency", "-")),
-        "bahasa": str(navigator.language or "id-ID"),
-        "user_agent": ua[:75] + "..."
+        "bahasa": str(navigator.language or "id-ID"), "user_agent": ua[:75] + "..."
     }
 
 def render_diamonds(count):
@@ -72,14 +113,10 @@ def render_diamonds(count):
         gem = document.createElement("div")
         gem.className = "diamond-gem"
         ratio = i / count
-        if ratio < 0.25:
-            x, y = 12 + (ratio / 0.25) * 76, 3
-        elif ratio < 0.50:
-            x, y = 95, 5 + ((ratio - 0.25) / 0.25) * 88
-        elif ratio < 0.75:
-            x, y = 88 - ((ratio - 0.50) / 0.25) * 76, 95
-        else:
-            x, y = 3, 92 - ((ratio - 0.75) / 0.25) * 86
+        if ratio < 0.25: x, y = 12 + (ratio / 0.25) * 76, 3
+        elif ratio < 0.50: x, y = 95, 5 + ((ratio - 0.25) / 0.25) * 88
+        elif ratio < 0.75: x, y = 88 - ((ratio - 0.50) / 0.25) * 76, 95
+        else: x, y = 3, 92 - ((ratio - 0.75) / 0.25) * 86
         gem.style.left = f"{x}%"
         gem.style.top = f"{y}%"
         container.appendChild(gem)
@@ -94,23 +131,17 @@ def apply_visuals():
     root.setProperty("--body-bg-1", b1)
     root.setProperty("--body-bg-2", b2)
     render_diamonds(state["diamonds"])
-
-    # Terapkan Background
     body = document.getElementById("app-body").style
     st = state["settings"]
     body.backgroundImage = "none"
-    if st["bg_preset"] == "masjid":
-        body.background = "radial-gradient(circle at top, #064e3b 0%, #020617 100%)"
-    elif st["bg_preset"] == "sky":
-        body.background = "radial-gradient(circle at top, #0c4a6e 0%, #020617 100%)"
-    elif st["bg_preset"] == "custom-color":
-        body.background = st["bg_color"]
+    if st["bg_preset"] == "masjid": body.background = "radial-gradient(circle at top, #064e3b 0%, #020617 100%)"
+    elif st["bg_preset"] == "sky": body.background = "radial-gradient(circle at top, #0c4a6e 0%, #020617 100%)"
+    elif st["bg_preset"] == "custom-color": body.background = st["bg_color"]
     elif st["bg_preset"] == "custom-image" and st["bg_image"]:
         body.backgroundImage = f"url('{st['bg_image']}')"
         body.backgroundSize = "cover"
         body.backgroundPosition = "center"
-    else:
-        body.background = "radial-gradient(circle at top, #0f172a 0%, #020617 100%)"
+    else: body.background = "radial-gradient(circle at top, #0f172a 0%, #020617 100%)"
 
 def sync_storage():
     localStorage.setItem("tasbih_settings", json.dumps(state["settings"]))
@@ -121,10 +152,7 @@ def sync_storage():
             users[u]["session_count"] = state["session_count"]
             users[u]["total_count"] = state["total_count"]
             users[u]["last_active"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-            users[u]["theme"] = {
-                "shape": state["shape"], "color": state["color"],
-                "texture": state["texture"], "diamonds": state["diamonds"]
-            }
+            users[u]["theme"] = {"shape": state["shape"], "color": state["color"], "texture": state["texture"], "diamonds": state["diamonds"]}
             save_users(users)
     else:
         localStorage.setItem("tasbih_guest_total", str(state["total_count"]))
@@ -134,7 +162,6 @@ def update_ui():
     document.getElementById("total-zikir-display").innerText = f"{state['total_count']:,}".replace(",", ".")
     document.getElementById("target-display").innerText = str(state["target"])
     document.getElementById("lap-display").innerText = str(state["session_count"] // state["target"])
-
     btn_specs = document.getElementById("btn-open-specs")
     if state["current_user"]:
         users = get_users()
@@ -142,25 +169,13 @@ def update_ui():
         document.getElementById("user-badge").innerText = f"Akun: {u['fullname']} (@{state['current_user']})"
         document.getElementById("btn-open-auth").classList.add("hidden")
         document.getElementById("btn-logout").classList.remove("hidden")
-        # Hanya akun pemilik yang dapat melihat tombol Spesifikasi Akun
-        if state["current_user"] in OWNER_USERNAMES:
-            btn_specs.classList.remove("hidden")
-        else:
-            btn_specs.classList.add("hidden")
+        if state["current_user"] in OWNER_USERNAMES: btn_specs.classList.remove("hidden")
+        else: btn_specs.classList.add("hidden")
     else:
         document.getElementById("user-badge").innerText = "Mode Tamu"
         document.getElementById("btn-open-auth").classList.remove("hidden")
         document.getElementById("btn-logout").classList.add("hidden")
         btn_specs.classList.add("hidden")
-
-def trigger_feedback():
-    st = state["settings"]
-    if st["sfx_on"]:
-        AudioEngine.playSfx(st["sfx_type"])
-    if st["voice_on"]:
-        AudioEngine.speakZikir(ZIKIR_DATA[state["zikir_key"]]["voice"])
-    if st["vibrate_on"]:
-        AudioEngine.vibrate()
 
 def on_click_zikir(event):
     state["session_count"] += 1
@@ -168,18 +183,13 @@ def on_click_zikir(event):
     trigger_feedback()
     sync_storage()
     update_ui()
-
     dev = document.getElementById("tasbih-device")
     dev.classList.add("pulse-glow")
     gems = document.querySelectorAll(".diamond-gem")
-    for g in gems:
-        g.classList.add("diamond-sparkle")
-
+    for g in gems: g.classList.add("diamond-sparkle")
     def clear_fx():
         dev.classList.remove("pulse-glow")
-        for g in gems:
-            g.classList.remove("diamond-sparkle")
-
+        for g in gems: g.classList.remove("diamond-sparkle")
     window.setTimeout(create_proxy(clear_fx), 220)
 
 def on_reset_session(event):
@@ -213,7 +223,6 @@ def close_modal(mid):
     m.classList.add("hidden")
     m.classList.remove("flex")
 
-# Setting Modal Handlers
 def on_open_setting(event):
     st = state["settings"]
     document.getElementById("set-sfx-on").checked = st["sfx_on"]
@@ -247,17 +256,14 @@ def on_save_setting(event):
     sync_storage()
     close_modal("modal-setting")
 
-# Auth & Owner Specs
 def switch_auth_mode(mode):
     state["auth_mode"] = mode
     document.getElementById("auth-msg").innerText = ""
     is_reg = (mode == "register")
     document.getElementById("auth-title").innerText = "Daftar Akun Baru" if is_reg else "Masuk ke Akun Tasbih"
     document.getElementById("btn-submit-auth").innerText = "Daftar & Masuk" if is_reg else "Masuk Sekarang"
-    if is_reg:
-        document.getElementById("field-fullname").classList.remove("hidden")
-    else:
-        document.getElementById("field-fullname").classList.add("hidden")
+    if is_reg: document.getElementById("field-fullname").classList.remove("hidden")
+    else: document.getElementById("field-fullname").classList.add("hidden")
 
 def on_submit_auth(event):
     uname = document.getElementById("input-username").value.strip().lower()
@@ -269,7 +275,6 @@ def on_submit_auth(event):
         return
     users = get_users()
     now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-
     if state["auth_mode"] == "register":
         if not fullname:
             msg.innerText = "Nama lengkap wajib diisi."
@@ -292,7 +297,6 @@ def on_submit_auth(event):
         users[uname]["last_active"] = now_str
         users[uname]["device_specs"] = detect_device_specs()
         save_users(users)
-
     state["current_user"] = uname
     state["session_count"] = users[uname].get("session_count", 0)
     state["total_count"] = users[uname].get("total_count", 0)
@@ -314,8 +318,7 @@ def on_logout(event):
     update_ui()
 
 def on_open_specs(event):
-    if state["current_user"] not in OWNER_USERNAMES:
-        return
+    if state["current_user"] not in OWNER_USERNAMES: return
     users = get_users()
     cards = []
     for uname, u in users.items():
@@ -326,8 +329,7 @@ def on_open_specs(event):
             <p>Total Zikir: <strong class="text-emerald-400">{u['total_count']}x</strong> | Login: {u.get('login_count', 1)}x</p>
             <p>Perangkat: {sp.get('os', '-')} ({sp.get('resolusi_layar', '-')}, {sp.get('cpu_cores', '-')} Core)</p>
             <p class="text-[11px] text-slate-400">Aktif Terakhir: {u['last_active']}</p>
-        </div>
-        """)
+        </div>""")
     document.getElementById("specs-content").innerHTML = "".join(cards) if cards else "<p>Belum ada data akun.</p>"
     open_modal("modal-specs")
 
@@ -340,37 +342,29 @@ def on_save_theme(event):
     sync_storage()
     close_modal("modal-theme")
 
-# Bindings
 document.getElementById("btn-count").addEventListener("click", create_proxy(on_click_zikir))
 document.getElementById("btn-reset-session").addEventListener("click", create_proxy(on_reset_session))
 document.getElementById("btn-reset-total").addEventListener("click", create_proxy(on_reset_total))
 document.getElementById("zikir-select").addEventListener("change", create_proxy(on_change_zikir))
-
 document.getElementById("btn-open-setting").addEventListener("click", create_proxy(on_open_setting))
 document.getElementById("close-setting").addEventListener("click", create_proxy(lambda e: close_modal("modal-setting")))
 document.getElementById("set-bg-file").addEventListener("change", create_proxy(on_bg_file_change))
 document.getElementById("btn-save-setting").addEventListener("click", create_proxy(on_save_setting))
 document.getElementById("btn-test-audio").addEventListener("click", create_proxy(lambda e: trigger_feedback()))
-
 document.getElementById("btn-open-auth").addEventListener("click", create_proxy(lambda e: open_modal("modal-auth")))
 document.getElementById("close-auth").addEventListener("click", create_proxy(lambda e: close_modal("modal-auth")))
 document.getElementById("tab-login").addEventListener("click", create_proxy(lambda e: switch_auth_mode("login")))
 document.getElementById("tab-register").addEventListener("click", create_proxy(lambda e: switch_auth_mode("register")))
 document.getElementById("btn-submit-auth").addEventListener("click", create_proxy(on_submit_auth))
 document.getElementById("btn-logout").addEventListener("click", create_proxy(on_logout))
-
 document.getElementById("btn-open-specs").addEventListener("click", create_proxy(on_open_specs))
 document.getElementById("close-specs").addEventListener("click", create_proxy(lambda e: close_modal("modal-specs")))
-
 document.getElementById("btn-open-theme").addEventListener("click", create_proxy(lambda e: open_modal("modal-theme")))
 document.getElementById("close-theme").addEventListener("click", create_proxy(lambda e: close_modal("modal-theme")))
 document.getElementById("btn-save-theme").addEventListener("click", create_proxy(on_save_theme))
 
-# Load State
 saved_st = localStorage.getItem("tasbih_settings")
-if saved_st:
-    state["settings"].update(json.loads(saved_st))
-
+if saved_st: state["settings"].update(json.loads(saved_st))
 saved_user = localStorage.getItem("tasbih_active_user")
 users_db = get_users()
 if saved_user and saved_user in users_db:
@@ -387,3 +381,4 @@ else:
 
 apply_visuals()
 update_ui()
+            
