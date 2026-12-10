@@ -1,15 +1,18 @@
 
 import json
 from datetime import datetime
-from js import document, window, localStorage, navigator
+from js import document, window, localStorage, navigator, AudioEngine, FileReader
 from pyodide.ffi import create_proxy
 
+# Daftar username pemilik yang diizinkan melihat Spesifikasi Akun
+OWNER_USERNAMES = ["fadhil", "fadilpamungkas095", "admin"]
+
 ZIKIR_DATA = {
-    "subhanallah": {"arab": "سُبْحَانَ اللَّهِ", "latin": "Subhanallah — Maha Suci Allah", "target": 33},
-    "alhamdulillah": {"arab": "الْحَمْدُ لِلَّهِ", "latin": "Alhamdulillah — Segala Puji Bagi Allah", "target": 33},
-    "allahuakbar": {"arab": "اللَّهُ أَكْبَرُ", "latin": "Allahu Akbar — Allah Maha Besar", "target": 33},
-    "istighfar": {"arab": "أَسْتَغْفِرُ اللَّهَ الْعَظِيمَ", "latin": "Astaghfirullahal 'Adzim — Aku Memohon Ampun", "target": 100},
-    "shalawat": {"arab": "اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ", "latin": "Allahumma Shalli 'Ala Muhammad", "target": 100},
+    "subhanallah": {"arab": "سُبْحَانَ اللَّهِ", "latin": "Subhanallah — Maha Suci Allah", "voice": "Subhanallah", "target": 33},
+    "alhamdulillah": {"arab": "الْحَمْدُ لِلَّهِ", "latin": "Alhamdulillah — Segala Puji Bagi Allah", "voice": "Alhamdulillah", "target": 33},
+    "allahuakbar": {"arab": "اللَّهُ أَكْبَرُ", "latin": "Allahu Akbar — Allah Maha Besar", "voice": "Allahu Akbar", "target": 33},
+    "istighfar": {"arab": "أَسْتَغْفِرُ اللَّهَ الْعَظِيمَ", "latin": "Astaghfirullahal 'Adzim", "voice": "Astaghfirullah", "target": 100},
+    "shalawat": {"arab": "اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ", "latin": "Allahumma Shalli 'Ala Muhammad", "voice": "Allahumma shalli ala Muhammad", "target": 100},
 }
 
 COLOR_THEMES = {
@@ -23,6 +26,7 @@ COLOR_THEMES = {
 state = {
     "auth_mode": "login",
     "current_user": None,
+    "zikir_key": "subhanallah",
     "session_count": 0,
     "total_count": 0,
     "target": 33,
@@ -30,6 +34,15 @@ state = {
     "color": "emerald",
     "texture": "tex-glossy",
     "diamonds": 24,
+    "settings": {
+        "sfx_on": True,
+        "sfx_type": "water",
+        "voice_on": True,
+        "vibrate_on": True,
+        "bg_preset": "default",
+        "bg_color": "#0f172a",
+        "bg_image": ""
+    }
 }
 
 def get_users():
@@ -41,26 +54,20 @@ def save_users(users):
 
 def detect_device_specs():
     ua = str(navigator.userAgent)
-    platform = str(navigator.platform) if navigator.platform else "Tidak Diketahui"
-    lang = str(navigator.language) if navigator.language else "id-ID"
-    screen_res = f"{window.screen.width}x{window.screen.height} px"
-    cores = str(getattr(navigator, "hardwareConcurrency", "N/A"))
-    os_name = "Windows" if "Win" in ua else "Android" if "Android" in ua else "iOS" if ("iPhone" in ua or "iPad" in ua) else "Linux / Mac"
+    os_name = "Android" if "Android" in ua else "iOS" if ("iPhone" in ua or "iPad" in ua) else "Windows" if "Win" in ua else "Linux/Mac"
     return {
         "os": os_name,
-        "platform": platform,
-        "resolusi_layar": screen_res,
-        "cpu_cores": cores,
-        "bahasa": lang,
-        "user_agent": ua[:85] + "..."
+        "platform": str(navigator.platform or "-"),
+        "resolusi_layar": f"{window.screen.width}x{window.screen.height} px",
+        "cpu_cores": str(getattr(navigator, "hardwareConcurrency", "-")),
+        "bahasa": str(navigator.language or "id-ID"),
+        "user_agent": ua[:75] + "..."
     }
 
 def render_diamonds(count):
     container = document.getElementById("diamond-container")
     container.innerHTML = ""
     count = int(count)
-    if count <= 0:
-        return
     for i in range(count):
         gem = document.createElement("div")
         gem.className = "diamond-gem"
@@ -88,19 +95,35 @@ def apply_visuals():
     root.setProperty("--body-bg-2", b2)
     render_diamonds(state["diamonds"])
 
-def sync_account_storage():
+    # Terapkan Background
+    body = document.getElementById("app-body").style
+    st = state["settings"]
+    body.backgroundImage = "none"
+    if st["bg_preset"] == "masjid":
+        body.background = "radial-gradient(circle at top, #064e3b 0%, #020617 100%)"
+    elif st["bg_preset"] == "sky":
+        body.background = "radial-gradient(circle at top, #0c4a6e 0%, #020617 100%)"
+    elif st["bg_preset"] == "custom-color":
+        body.background = st["bg_color"]
+    elif st["bg_preset"] == "custom-image" and st["bg_image"]:
+        body.backgroundImage = f"url('{st['bg_image']}')"
+        body.backgroundSize = "cover"
+        body.backgroundPosition = "center"
+    else:
+        body.background = "radial-gradient(circle at top, #0f172a 0%, #020617 100%)"
+
+def sync_storage():
+    localStorage.setItem("tasbih_settings", json.dumps(state["settings"]))
     if state["current_user"]:
         users = get_users()
-        uname = state["current_user"]
-        if uname in users:
-            users[uname]["session_count"] = state["session_count"]
-            users[uname]["total_count"] = state["total_count"]
-            users[uname]["last_active"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-            users[uname]["theme"] = {
-                "shape": state["shape"],
-                "color": state["color"],
-                "texture": state["texture"],
-                "diamonds": state["diamonds"]
+        u = state["current_user"]
+        if u in users:
+            users[u]["session_count"] = state["session_count"]
+            users[u]["total_count"] = state["total_count"]
+            users[u]["last_active"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            users[u]["theme"] = {
+                "shape": state["shape"], "color": state["color"],
+                "texture": state["texture"], "diamonds": state["diamonds"]
             }
             save_users(users)
     else:
@@ -112,23 +135,38 @@ def update_ui():
     document.getElementById("target-display").innerText = str(state["target"])
     document.getElementById("lap-display").innerText = str(state["session_count"] // state["target"])
 
+    btn_specs = document.getElementById("btn-open-specs")
     if state["current_user"]:
         users = get_users()
         u = users[state["current_user"]]
         document.getElementById("user-badge").innerText = f"Akun: {u['fullname']} (@{state['current_user']})"
         document.getElementById("btn-open-auth").classList.add("hidden")
         document.getElementById("btn-logout").classList.remove("hidden")
-        document.getElementById("btn-open-specs").classList.remove("hidden")
+        # Hanya akun pemilik yang dapat melihat tombol Spesifikasi Akun
+        if state["current_user"] in OWNER_USERNAMES:
+            btn_specs.classList.remove("hidden")
+        else:
+            btn_specs.classList.add("hidden")
     else:
-        document.getElementById("user-badge").innerText = "Mode Tamu (Login untuk simpan data spesifikasi)"
+        document.getElementById("user-badge").innerText = "Mode Tamu"
         document.getElementById("btn-open-auth").classList.remove("hidden")
         document.getElementById("btn-logout").classList.add("hidden")
-        document.getElementById("btn-open-specs").classList.add("hidden")
+        btn_specs.classList.add("hidden")
+
+def trigger_feedback():
+    st = state["settings"]
+    if st["sfx_on"]:
+        AudioEngine.playSfx(st["sfx_type"])
+    if st["voice_on"]:
+        AudioEngine.speakZikir(ZIKIR_DATA[state["zikir_key"]]["voice"])
+    if st["vibrate_on"]:
+        AudioEngine.vibrate()
 
 def on_click_zikir(event):
     state["session_count"] += 1
     state["total_count"] += 1
-    sync_account_storage()
+    trigger_feedback()
+    sync_storage()
     update_ui()
 
     dev = document.getElementById("tasbih-device")
@@ -137,89 +175,115 @@ def on_click_zikir(event):
     for g in gems:
         g.classList.add("diamond-sparkle")
 
-    def remove_pulse():
+    def clear_fx():
         dev.classList.remove("pulse-glow")
         for g in gems:
             g.classList.remove("diamond-sparkle")
 
-    window.setTimeout(create_proxy(remove_pulse), 220)
+    window.setTimeout(create_proxy(clear_fx), 220)
 
 def on_reset_session(event):
     state["session_count"] = 0
-    sync_account_storage()
+    sync_storage()
     update_ui()
 
 def on_reset_total(event):
-    if window.confirm("Yakin ingin mereset Total Zikir Keseluruhan menjadi 0?"):
+    if window.confirm("Reset Total Zikir Keseluruhan menjadi 0?"):
         state["total_count"] = 0
         state["session_count"] = 0
-        sync_account_storage()
+        sync_storage()
         update_ui()
 
 def on_change_zikir(event):
-    val = document.getElementById("zikir-select").value
-    item = ZIKIR_DATA[val]
+    key = document.getElementById("zikir-select").value
+    state["zikir_key"] = key
+    item = ZIKIR_DATA[key]
     document.getElementById("zikir-arab").innerText = item["arab"]
     document.getElementById("zikir-latin").innerText = item["latin"]
     state["target"] = item["target"]
     update_ui()
 
+def open_modal(mid):
+    m = document.getElementById(mid)
+    m.classList.remove("hidden")
+    m.classList.add("flex")
+
+def close_modal(mid):
+    m = document.getElementById(mid)
+    m.classList.add("hidden")
+    m.classList.remove("flex")
+
+# Setting Modal Handlers
+def on_open_setting(event):
+    st = state["settings"]
+    document.getElementById("set-sfx-on").checked = st["sfx_on"]
+    document.getElementById("set-sfx-type").value = st["sfx_type"]
+    document.getElementById("set-voice-on").checked = st["voice_on"]
+    document.getElementById("set-vibrate-on").checked = st["vibrate_on"]
+    document.getElementById("set-bg-preset").value = st["bg_preset"]
+    document.getElementById("set-bg-color").value = st["bg_color"]
+    open_modal("modal-setting")
+
+def on_bg_file_change(event):
+    files = event.target.files
+    if files.length > 0:
+        reader = FileReader.new()
+        def on_load(e):
+            state["settings"]["bg_image"] = e.target.result
+            state["settings"]["bg_preset"] = "custom-image"
+            document.getElementById("set-bg-preset").value = "custom-image"
+        reader.onload = create_proxy(on_load)
+        reader.readAsDataURL(files.item(0))
+
+def on_save_setting(event):
+    st = state["settings"]
+    st["sfx_on"] = document.getElementById("set-sfx-on").checked
+    st["sfx_type"] = document.getElementById("set-sfx-type").value
+    st["voice_on"] = document.getElementById("set-voice-on").checked
+    st["vibrate_on"] = document.getElementById("set-vibrate-on").checked
+    st["bg_preset"] = document.getElementById("set-bg-preset").value
+    st["bg_color"] = document.getElementById("set-bg-color").value
+    apply_visuals()
+    sync_storage()
+    close_modal("modal-setting")
+
+# Auth & Owner Specs
 def switch_auth_mode(mode):
     state["auth_mode"] = mode
     document.getElementById("auth-msg").innerText = ""
-    if mode == "register":
-        document.getElementById("auth-title").innerText = "Daftar Akun Baru"
+    is_reg = (mode == "register")
+    document.getElementById("auth-title").innerText = "Daftar Akun Baru" if is_reg else "Masuk ke Akun Tasbih"
+    document.getElementById("btn-submit-auth").innerText = "Daftar & Masuk" if is_reg else "Masuk Sekarang"
+    if is_reg:
         document.getElementById("field-fullname").classList.remove("hidden")
-        document.getElementById("btn-submit-auth").innerText = "Daftar & Masuk"
-        document.getElementById("tab-register").className = "py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white"
-        document.getElementById("tab-login").className = "py-1.5 text-xs font-semibold rounded-lg text-slate-300"
     else:
-        document.getElementById("auth-title").innerText = "Masuk ke Akun Tasbih"
         document.getElementById("field-fullname").classList.add("hidden")
-        document.getElementById("btn-submit-auth").innerText = "Masuk Sekarang"
-        document.getElementById("tab-login").className = "py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white"
-        document.getElementById("tab-register").className = "py-1.5 text-xs font-semibold rounded-lg text-slate-300"
 
 def on_submit_auth(event):
     uname = document.getElementById("input-username").value.strip().lower()
     pwd = document.getElementById("input-password").value.strip()
     fullname = document.getElementById("input-fullname").value.strip()
     msg = document.getElementById("auth-msg")
-
     if not uname or not pwd:
         msg.innerText = "Username dan password wajib diisi."
         return
-
     users = get_users()
     now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
     if state["auth_mode"] == "register":
         if not fullname:
-            msg.innerText = "Nama lengkap wajib diisi untuk pendaftaran."
+            msg.innerText = "Nama lengkap wajib diisi."
             return
         if uname in users:
-            msg.innerText = "Username sudah terdaftar, silakan pilih yang lain."
+            msg.innerText = "Username sudah dipakai."
             return
         users[uname] = {
-            "fullname": fullname,
-            "password": pwd,
-            "created_at": now_str,
-            "last_active": now_str,
-            "login_count": 1,
-            "session_count": 0,
-            "total_count": 0,
+            "fullname": fullname, "password": pwd, "created_at": now_str,
+            "last_active": now_str, "login_count": 1, "session_count": 0, "total_count": 0,
             "device_specs": detect_device_specs(),
-            "theme": {
-                "shape": state["shape"],
-                "color": state["color"],
-                "texture": state["texture"],
-                "diamonds": state["diamonds"]
-            }
+            "theme": {"shape": state["shape"], "color": state["color"], "texture": state["texture"], "diamonds": state["diamonds"]}
         }
         save_users(users)
-        state["current_user"] = uname
-        state["session_count"] = 0
-        state["total_count"] = 0
     else:
         if uname not in users or users[uname]["password"] != pwd:
             msg.innerText = "Username atau password salah."
@@ -229,17 +293,16 @@ def on_submit_auth(event):
         users[uname]["device_specs"] = detect_device_specs()
         save_users(users)
 
-        state["current_user"] = uname
-        state["session_count"] = users[uname].get("session_count", 0)
-        state["total_count"] = users[uname].get("total_count", 0)
-        th = users[uname].get("theme", {})
-        state["shape"] = th.get("shape", "shape-classic")
-        state["color"] = th.get("color", "emerald")
-        state["texture"] = th.get("texture", "tex-glossy")
-        state["diamonds"] = th.get("diamonds", 24)
-        apply_visuals()
-
+    state["current_user"] = uname
+    state["session_count"] = users[uname].get("session_count", 0)
+    state["total_count"] = users[uname].get("total_count", 0)
+    th = users[uname].get("theme", {})
+    state["shape"] = th.get("shape", "shape-classic")
+    state["color"] = th.get("color", "emerald")
+    state["texture"] = th.get("texture", "tex-glossy")
+    state["diamonds"] = th.get("diamonds", 24)
     localStorage.setItem("tasbih_active_user", uname)
+    apply_visuals()
     close_modal("modal-auth")
     update_ui()
 
@@ -251,40 +314,21 @@ def on_logout(event):
     update_ui()
 
 def on_open_specs(event):
-    if not state["current_user"]:
+    if state["current_user"] not in OWNER_USERNAMES:
         return
     users = get_users()
-    u = users[state["current_user"]]
-    sp = u.get("device_specs", {})
-    th = u.get("theme", {})
-
-    document.getElementById("specs-content").innerHTML = f"""
-    <div class="bg-slate-800/80 p-3.5 rounded-xl border border-slate-700 space-y-1.5">
-        <p class="text-sky-400 font-bold uppercase tracking-wider text-[11px]">1. Identitas & Statistik Akun</p>
-        <p><strong>Nama Lengkap:</strong> {u['fullname']}</p>
-        <p><strong>Username:</strong> @{state['current_user']}</p>
-        <p><strong>Waktu Daftar:</strong> {u['created_at']}</p>
-        <p><strong>Terakhir Aktif:</strong> {u['last_active']}</p>
-        <p><strong>Jumlah Login:</strong> {u.get('login_count', 1)} kali</p>
-        <p><strong>Total Zikir Tercatat:</strong> <span class="text-emerald-400 font-bold">{u['total_count']} kali</span></p>
-    </div>
-    <div class="bg-slate-800/80 p-3.5 rounded-xl border border-slate-700 space-y-1.5">
-        <p class="text-amber-400 font-bold uppercase tracking-wider text-[11px]">2. Spesifikasi Perangkat Pengguna</p>
-        <p><strong>Sistem Operasi:</strong> {sp.get('os', '-')}</p>
-        <p><strong>Platform Browser:</strong> {sp.get('platform', '-')}</p>
-        <p><strong>Resolusi Layar:</strong> {sp.get('resolusi_layar', '-')}</p>
-        <p><strong>Core CPU Terdeteksi:</strong> {sp.get('cpu_cores', '-')} Core</p>
-        <p><strong>Bahasa Sistem:</strong> {sp.get('bahasa', '-')}</p>
-        <p class="text-[11px] text-slate-400 break-all"><strong>User-Agent:</strong> {sp.get('user_agent', '-')}</p>
-    </div>
-    <div class="bg-slate-800/80 p-3.5 rounded-xl border border-slate-700 space-y-1.5">
-        <p class="text-emerald-400 font-bold uppercase tracking-wider text-[11px]">3. Konfigurasi Fisik Tasbih Aktif</p>
-        <p><strong>Bentuk:</strong> {th.get('shape', '-')}</p>
-        <p><strong>Tema Cahaya Pinggir:</strong> {th.get('color', '-')}</p>
-        <p><strong>Tekstur Bodi:</strong> {th.get('texture', '-')}</p>
-        <p><strong>Jumlah Berlian Bezel:</strong> {th.get('diamonds', 0)} Butir</p>
-    </div>
-    """
+    cards = []
+    for uname, u in users.items():
+        sp = u.get("device_specs", {})
+        cards.append(f"""
+        <div class="bg-slate-800/85 p-3.5 rounded-xl border border-slate-700 space-y-1">
+            <p class="text-amber-400 font-bold">{u['fullname']} (@{uname})</p>
+            <p>Total Zikir: <strong class="text-emerald-400">{u['total_count']}x</strong> | Login: {u.get('login_count', 1)}x</p>
+            <p>Perangkat: {sp.get('os', '-')} ({sp.get('resolusi_layar', '-')}, {sp.get('cpu_cores', '-')} Core)</p>
+            <p class="text-[11px] text-slate-400">Aktif Terakhir: {u['last_active']}</p>
+        </div>
+        """)
+    document.getElementById("specs-content").innerHTML = "".join(cards) if cards else "<p>Belum ada data akun.</p>"
     open_modal("modal-specs")
 
 def on_save_theme(event):
@@ -293,23 +337,20 @@ def on_save_theme(event):
     state["texture"] = document.getElementById("opt-texture").value
     state["diamonds"] = int(document.getElementById("opt-diamonds").value)
     apply_visuals()
-    sync_account_storage()
+    sync_storage()
     close_modal("modal-theme")
 
-def open_modal(modal_id):
-    m = document.getElementById(modal_id)
-    m.classList.remove("hidden")
-    m.classList.add("flex")
-
-def close_modal(modal_id):
-    m = document.getElementById(modal_id)
-    m.classList.add("hidden")
-    m.classList.remove("flex")
-
+# Bindings
 document.getElementById("btn-count").addEventListener("click", create_proxy(on_click_zikir))
 document.getElementById("btn-reset-session").addEventListener("click", create_proxy(on_reset_session))
 document.getElementById("btn-reset-total").addEventListener("click", create_proxy(on_reset_total))
 document.getElementById("zikir-select").addEventListener("change", create_proxy(on_change_zikir))
+
+document.getElementById("btn-open-setting").addEventListener("click", create_proxy(on_open_setting))
+document.getElementById("close-setting").addEventListener("click", create_proxy(lambda e: close_modal("modal-setting")))
+document.getElementById("set-bg-file").addEventListener("change", create_proxy(on_bg_file_change))
+document.getElementById("btn-save-setting").addEventListener("click", create_proxy(on_save_setting))
+document.getElementById("btn-test-audio").addEventListener("click", create_proxy(lambda e: trigger_feedback()))
 
 document.getElementById("btn-open-auth").addEventListener("click", create_proxy(lambda e: open_modal("modal-auth")))
 document.getElementById("close-auth").addEventListener("click", create_proxy(lambda e: close_modal("modal-auth")))
@@ -324,6 +365,11 @@ document.getElementById("close-specs").addEventListener("click", create_proxy(la
 document.getElementById("btn-open-theme").addEventListener("click", create_proxy(lambda e: open_modal("modal-theme")))
 document.getElementById("close-theme").addEventListener("click", create_proxy(lambda e: close_modal("modal-theme")))
 document.getElementById("btn-save-theme").addEventListener("click", create_proxy(on_save_theme))
+
+# Load State
+saved_st = localStorage.getItem("tasbih_settings")
+if saved_st:
+    state["settings"].update(json.loads(saved_st))
 
 saved_user = localStorage.getItem("tasbih_active_user")
 users_db = get_users()
@@ -341,4 +387,3 @@ else:
 
 apply_visuals()
 update_ui()
-      
