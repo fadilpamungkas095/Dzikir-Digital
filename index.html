@@ -8,135 +8,7 @@
     <link rel="stylesheet" href="https://pyscript.net/releases/2024.11.1/core.css">
     <script type="module" src="https://pyscript.net/releases/2024.11.1/core.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Orbitron:wght@600;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    
-    <style>
-        :root {
-            --glow-primary: #10b981;
-            --glow-secondary: #34d399;
-            --body-bg-1: #064e3b;
-            --body-bg-2: #022c22;
-            --edge-speed: 4s;
-            --edge-intensity: 0.75;
-        }
-
-        body {
-            font-family: 'Plus Jakarta Sans', sans-serif;
-            background: radial-gradient(circle at top, #0f172a 0%, #020617 100%);
-            color: #f8fafc;
-            min-height: 100vh;
-            overflow-x: hidden;
-            user-select: none;
-        }
-
-        .font-arab { font-family: 'Amiri', serif; }
-        .font-lcd { font-family: 'Orbitron', monospace; }
-
-        .tasbih-wrapper {
-            position: relative;
-            padding: 6px;
-            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
-            box-shadow: 0 0 35px color-mix(in srgb, var(--glow-primary) 45%, transparent),
-                        inset 0 0 20px color-mix(in srgb, var(--glow-secondary) 30%, transparent);
-        }
-
-        .tasbih-wrapper::before {
-            content: '';
-            position: absolute;
-            inset: -3px;
-            border-radius: inherit;
-            background: conic-gradient(
-                from var(--angle, 0deg),
-                transparent 0%,
-                var(--glow-primary) 25%,
-                #ffffff 50%,
-                var(--glow-secondary) 75%,
-                transparent 100%
-            );
-            z-index: -1;
-            animation: spinGlow var(--edge-speed) linear infinite;
-            filter: blur(4px);
-            opacity: var(--edge-intensity);
-            transition: opacity 0.2s, filter 0.2s;
-        }
-
-        .tasbih-wrapper.pulse-glow {
-            box-shadow: 0 0 65px var(--glow-primary),
-                        0 0 100px var(--glow-secondary);
-            transform: scale(1.015);
-        }
-
-        .tasbih-wrapper.pulse-glow::before {
-            opacity: 1;
-            filter: blur(7px);
-        }
-
-        @keyframes spinGlow {
-            0% { --angle: 0deg; }
-            100% { --angle: 360deg; }
-        }
-
-        @property --angle {
-            syntax: '<angle>';
-            initial-value: 0deg;
-            inherits: false;
-        }
-
-        .shape-classic { border-radius: 65px 65px 95px 95px; width: 295px; height: 430px; }
-        .shape-capsule { border-radius: 150px; width: 280px; height: 440px; }
-        .shape-octagon { 
-            border-radius: 36px; 
-            width: 300px; 
-            height: 420px;
-            clip-path: polygon(18% 0%, 82% 0%, 100% 18%, 100% 82%, 82% 100%, 18% 100%, 0% 82%, 0% 18%);
-        }
-        .shape-pebble { border-radius: 50% 50% 46% 46% / 44% 44% 56% 56%; width: 315px; height: 410px; }
-
-        .tex-glossy {
-            background: linear-gradient(145deg, var(--body-bg-1), var(--body-bg-2));
-            box-shadow: inset 0 4px 12px rgba(255,255,255,0.28), inset 0 -10px 20px rgba(0,0,0,0.65);
-        }
-        .tex-matte {
-            background: var(--body-bg-2);
-            background-image: radial-gradient(rgba(255,255,255,0.06) 1px, transparent 0);
-            background-size: 6px 6px;
-            box-shadow: inset 0 2px 6px rgba(255,255,255,0.12), inset 0 -8px 16px rgba(0,0,0,0.8);
-        }
-        .tex-metallic {
-            background: linear-gradient(135deg, rgba(255,255,255,0.22) 0%, var(--body-bg-1) 45%, #090d16 55%, var(--body-bg-2) 100%);
-            box-shadow: inset 0 2px 10px rgba(255,255,255,0.45), inset 0 -8px 18px rgba(0,0,0,0.85);
-        }
-        .tex-wood {
-            background: repeating-linear-gradient(45deg, #3e2723 0px, #4e342e 8px, #2c1a16 16px);
-            box-shadow: inset 0 3px 10px rgba(255,220,180,0.18), inset 0 -10px 22px rgba(0,0,0,0.85);
-        }
-
-        .diamond-gem {
-            position: absolute;
-            width: 8px;
-            height: 8px;
-            background: radial-gradient(circle at 30% 30%, #ffffff 10%, #e0f2fe 45%, #7dd3fc 80%, #0284c7 100%);
-            transform: rotate(45deg);
-            box-shadow: 0 0 8px #ffffff, 0 0 14px var(--glow-secondary);
-            pointer-events: none;
-            transition: transform 0.25s ease, filter 0.25s ease;
-            z-index: 20;
-        }
-        .diamond-sparkle {
-            transform: rotate(45deg) scale(1.65);
-            filter: brightness(1.8);
-        }
-
-        .btn-zikir {
-            background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.25), rgba(0,0,0,0.45)), var(--body-bg-1);
-            border: 3px solid color-mix(in srgb, var(--glow-secondary) 70%, white);
-            box-shadow: 0 10px 22px rgba(0,0,0,0.55), inset 0 3px 8px rgba(255,255,255,0.35);
-            transition: transform 0.08s ease, box-shadow 0.08s ease;
-        }
-        .btn-zikir:active {
-            transform: scale(0.93) translateY(3px);
-            box-shadow: 0 3px 8px rgba(0,0,0,0.7), inset 0 2px 12px rgba(0,0,0,0.6);
-        }
-    </style>
+    <link rel="stylesheet" href="style.css">
 </head>
 <body class="flex flex-col items-center justify-between p-4">
 
@@ -148,25 +20,15 @@
                 <p id="user-badge" class="text-xs text-slate-400">Mode Tamu (Belum Login)</p>
             </div>
         </div>
-
         <div class="flex items-center gap-2">
-            <button id="btn-open-specs" class="hidden px-3 py-1.5 text-xs font-semibold rounded-xl bg-sky-500/20 text-sky-300 border border-sky-500/40 hover:bg-sky-500/30 transition">
-                Spesifikasi Akun
-            </button>
-            <button id="btn-open-theme" class="px-3 py-1.5 text-xs font-semibold rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30 transition">
-                Desain & Fisik
-            </button>
-            <button id="btn-open-auth" class="px-3.5 py-1.5 text-xs font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg transition">
-                Login / Daftar
-            </button>
-            <button id="btn-logout" class="hidden px-3 py-1.5 text-xs font-semibold rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/40 hover:bg-rose-500/30 transition">
-                Keluar
-            </button>
+            <button id="btn-open-specs" class="hidden px-3 py-1.5 text-xs font-semibold rounded-xl bg-sky-500/20 text-sky-300 border border-sky-500/40">Spesifikasi Akun</button>
+            <button id="btn-open-theme" class="px-3 py-1.5 text-xs font-semibold rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">Desain & Fisik</button>
+            <button id="btn-open-auth" class="px-3.5 py-1.5 text-xs font-semibold rounded-xl bg-indigo-600 text-white shadow-lg">Login / Daftar</button>
+            <button id="btn-logout" class="hidden px-3 py-1.5 text-xs font-semibold rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/40">Keluar</button>
         </div>
     </header>
 
     <main class="flex-1 flex flex-col items-center justify-center my-6 w-full max-w-md">
-        
         <div class="w-full bg-slate-900/60 border border-slate-800 rounded-2xl p-3 mb-6 text-center backdrop-blur-sm">
             <select id="zikir-select" class="bg-slate-800 text-xs text-slate-200 rounded-lg px-3 py-1.5 border border-slate-700 mb-2 focus:outline-none">
                 <option value="subhanallah">Subhanallah (33x)</option>
@@ -181,23 +43,16 @@
 
         <div id="tasbih-device" class="tasbih-wrapper shape-classic tex-glossy flex flex-col items-center justify-between p-7 relative">
             <div id="diamond-container" class="absolute inset-0 pointer-events-none"></div>
-
             <div class="w-full bg-slate-950/90 border-2 border-slate-700/80 rounded-2xl p-3.5 shadow-inner z-10 mt-3">
                 <div class="flex justify-between items-center text-[10px] text-slate-400 mb-1">
                     <span>TARGET: <strong id="target-display" class="text-emerald-400">33</strong></span>
                     <span>PUTARAN: <strong id="lap-display" class="text-amber-400">0</strong></span>
                 </div>
-                <div id="counter-display" class="font-lcd text-4xl sm:text-5xl text-right text-emerald-400 tracking-wider drop-shadow-[0_0_8px_rgba(52,211,153,0.6)]">
-                    0000
-                </div>
+                <div id="counter-display" class="font-lcd text-4xl sm:text-5xl text-right text-emerald-400 tracking-wider">0000</div>
             </div>
-
             <div class="w-full flex justify-end px-2 z-10">
-                <button id="btn-reset-session" title="Reset Hitungan Sesi" class="w-7 h-7 rounded-full bg-slate-800 border border-slate-600 text-[10px] text-slate-300 hover:bg-rose-600 hover:text-white transition shadow">
-                    R
-                </button>
+                <button id="btn-reset-session" class="w-7 h-7 rounded-full bg-slate-800 border border-slate-600 text-[10px] text-slate-300 hover:bg-rose-600 hover:text-white transition shadow">R</button>
             </div>
-
             <button id="btn-count" class="btn-zikir w-32 h-32 rounded-full flex flex-col items-center justify-center z-10 mb-2 cursor-pointer">
                 <span class="w-4 h-4 rounded-full bg-white/30 mb-1"></span>
                 <span class="text-[11px] font-bold tracking-widest uppercase text-white/90">ZIKIR</span>
@@ -209,47 +64,41 @@
                 <p class="text-xs text-slate-400">Total Zikir Keseluruhan</p>
                 <p id="total-zikir-display" class="font-lcd text-2xl font-bold text-white mt-0.5">0</p>
             </div>
-            <button id="btn-reset-total" class="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/40 text-xs font-semibold transition">
-                Reset Total ke 0
-            </button>
+            <button id="btn-reset-total" class="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/40 text-xs font-semibold transition">Reset Total ke 0</button>
         </div>
     </main>
 
-    <!-- MODAL LOGIN & DAFTAR -->
+    <!-- MODAL AUTH -->
     <div id="modal-auth" class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
         <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-6 shadow-2xl">
             <div class="flex justify-between items-center mb-4">
                 <h2 id="auth-title" class="text-lg font-bold text-white">Masuk ke Akun Tasbih</h2>
                 <button id="close-auth" class="text-slate-400 hover:text-white text-xl">&times;</button>
             </div>
-
             <div class="grid grid-cols-2 gap-2 bg-slate-800 p-1 rounded-xl mb-4">
                 <button id="tab-login" class="py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white">Login</button>
                 <button id="tab-register" class="py-1.5 text-xs font-semibold rounded-lg text-slate-300">Daftar Baru</button>
             </div>
-
             <div class="space-y-3">
                 <div id="field-fullname" class="hidden">
                     <label class="block text-xs text-slate-400 mb-1">Nama Lengkap</label>
-                    <input id="input-fullname" type="text" placeholder="Contoh: Fadhil Herliyananda" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+                    <input id="input-fullname" type="text" placeholder="Nama lengkap Anda" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
                 </div>
                 <div>
                     <label class="block text-xs text-slate-400 mb-1">Username</label>
-                    <input id="input-username" type="text" placeholder="Masukkan username" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+                    <input id="input-username" type="text" placeholder="Username" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
                 </div>
                 <div>
                     <label class="block text-xs text-slate-400 mb-1">Password</label>
-                    <input id="input-password" type="password" placeholder="Masukkan password" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+                    <input id="input-password" type="password" placeholder="Password" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
                 </div>
                 <p id="auth-msg" class="text-xs text-rose-400 min-h-[16px]"></p>
-                <button id="btn-submit-auth" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm transition">
-                    Masuk Sekarang
-                </button>
+                <button id="btn-submit-auth" class="w-full py-2.5 rounded-xl bg-indigo-600 text-white font-semibold text-sm">Masuk Sekarang</button>
             </div>
         </div>
     </div>
 
-    <!-- MODAL DATA SPESIFIKASI AKUN -->
+    <!-- MODAL SPESIFIKASI AKUN -->
     <div id="modal-specs" class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
         <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-lg p-6 shadow-2xl">
             <div class="flex justify-between items-center mb-4 border-b border-slate-800 pb-3">
@@ -267,7 +116,6 @@
                 <h2 class="text-lg font-bold text-emerald-400">Kustomisasi Fisik & Berlian</h2>
                 <button id="close-theme" class="text-slate-400 hover:text-white text-xl">&times;</button>
             </div>
-
             <div>
                 <label class="block text-xs text-slate-400 mb-1.5">Bentuk Tasbih</label>
                 <select id="opt-shape" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
@@ -277,7 +125,6 @@
                     <option value="shape-pebble">Lingkaran Pebble</option>
                 </select>
             </div>
-
             <div>
                 <label class="block text-xs text-slate-400 mb-1.5">Warna Cahaya Pinggir & Bodi</label>
                 <select id="opt-color" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
@@ -288,7 +135,6 @@
                     <option value="amethyst">Ungu Amethyst</option>
                 </select>
             </div>
-
             <div>
                 <label class="block text-xs text-slate-400 mb-1.5">Material Fisik</label>
                 <select id="opt-texture" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
@@ -298,7 +144,6 @@
                     <option value="tex-wood">Kayu Oud Klasik</option>
                 </select>
             </div>
-
             <div>
                 <label class="block text-xs text-slate-400 mb-1.5">Ornamen Berlian Kecil</label>
                 <select id="opt-diamonds" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
@@ -307,372 +152,10 @@
                     <option value="0">Minimalis Tanpa Berlian</option>
                 </select>
             </div>
-
-            <button id="btn-save-theme" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition">
-                Terapkan & Simpan ke Akun
-            </button>
+            <button id="btn-save-theme" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-semibold text-xs">Terapkan & Simpan ke Akun</button>
         </div>
     </div>
 
-    <script type="py">
-        import json
-        from datetime import datetime
-        from js import document, window, localStorage, navigator
-        from pyodide.ffi import create_proxy
-
-        ZIKIR_DATA = {
-            "subhanallah": {"arab": "سُبْحَانَ اللَّهِ", "latin": "Subhanallah — Maha Suci Allah", "target": 33},
-            "alhamdulillah": {"arab": "الْحَمْدُ لِلَّهِ", "latin": "Alhamdulillah — Segala Puji Bagi Allah", "target": 33},
-            "allahuakbar": {"arab": "اللَّهُ أَكْبَرُ", "latin": "Allahu Akbar — Allah Maha Besar", "target": 33},
-            "istighfar": {"arab": "أَسْتَغْفِرُ اللَّهَ الْعَظِيمَ", "latin": "Astaghfirullahal 'Adzim — Aku Memohon Ampun", "target": 100},
-            "shalawat": {"arab": "اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ", "latin": "Allahumma Shalli 'Ala Muhammad", "target": 100},
-        }
-
-        COLOR_THEMES = {
-            "emerald": ("#10b981", "#34d399", "#064e3b", "#022c22"),
-            "gold": ("#f59e0b", "#fcd34d", "#78350f", "#451a03"),
-            "sapphire": ("#0ea5e9", "#38bdf8", "#0c4a6e", "#082f49"),
-            "rosegold": ("#f43f5e", "#fda4af", "#881337", "#4c0519"),
-            "amethyst": ("#a855f7", "#d8b4fe", "#581c87", "#3b0764"),
-        }
-
-        state = {
-            "auth_mode": "login",
-            "current_user": None,
-            "session_count": 0,
-            "total_count": 0,
-            "target": 33,
-            "shape": "shape-classic",
-            "color": "emerald",
-            "texture": "tex-glossy",
-            "diamonds": 24,
-        }
-
-        def get_users():
-            raw = localStorage.getItem("tasbih_py_users")
-            return json.loads(raw) if raw else {}
-
-        def save_users(users):
-            localStorage.setItem("tasbih_py_users", json.dumps(users))
-
-        def detect_device_specs():
-            ua = str(navigator.userAgent)
-            platform = str(navigator.platform) if navigator.platform else "Tidak Diketahui"
-            lang = str(navigator.language) if navigator.language else "id-ID"
-            screen_res = f"{window.screen.width}x{window.screen.height} px"
-            cores = str(getattr(navigator, "hardwareConcurrency", "N/A"))
-            if "Win" in ua:
-                os_name = "Windows"
-            elif "Android" in ua:
-                os_name = "Android"
-            elif "iPhone" in ua or "iPad" in ua:
-                os_name = "iOS"
-            else:
-                os_name = "Linux / Mac"
-            return {
-                "os": os_name,
-                "platform": platform,
-                "resolusi_layar": screen_res,
-                "cpu_cores": cores,
-                "bahasa": lang,
-                "user_agent": ua[:85] + "..."
-            }
-
-        def render_diamonds(count):
-            container = document.getElementById("diamond-container")
-            container.innerHTML = ""
-            count = int(count)
-            if count <= 0:
-                return
-            for i in range(count):
-                gem = document.createElement("div")
-                gem.className = "diamond-gem"
-                ratio = i / count
-                if ratio < 0.25:
-                    x = 12 + (ratio / 0.25) * 76
-                    y = 3
-                elif ratio < 0.50:
-                    x = 95y = 5 + ((ratio - 0.25) / 0.25) * 88
-                elif ratio < 0.75:
-                    x = 88 - ((ratio - 0.50) / 0.25) * 76
-                    y = 95
-                else:
-                    x = 3
-                    y = 92 - ((ratio - 0.75) / 0.25) * 86
-                gem.style.left = f"{x}%"
-                gem.style.top = f"{y}%"
-                container.appendChild(gem)
-
-        def apply_visuals():
-            dev = document.getElementById("tasbih-device")
-            dev.className = f"tasbih-wrapper {state['shape']} {state['texture']} flex flex-col items-center justify-between p-7 relative"
-            p, s, b1, b2 = COLOR_THEMES.get(state["color"], COLOR_THEMES["emerald"])
-            root = document.documentElement.style
-            root.setProperty("--glow-primary", p)
-            root.setProperty("--glow-secondary", s)
-            root.setProperty("--body-bg-1", b1)
-            root.setProperty("--body-bg-2", b2)
-            render_diamonds(state["diamonds"])
-
-        def sync_account_storage():
-            if state["current_user"]:
-                users = get_users()
-                uname = state["current_user"]
-                if uname in users:
-                    users[uname]["session_count"] = state["session_count"]
-                    users[uname]["total_count"] = state["total_count"]
-                    users[uname]["last_active"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-                    users[uname]["theme"] = {
-                        "shape": state["shape"],
-                        "color": state["color"],
-                        "texture": state["texture"],
-                        "diamonds": state["diamonds"]
-                    }
-                    save_users(users)
-            else:
-                localStorage.setItem("tasbih_guest_total", str(state["total_count"]))
-
-        def update_ui():
-            document.getElementById("counter-display").innerText = f"{state['session_count']:04d}"
-            document.getElementById("total-zikir-display").innerText = f"{state['total_count']:,}".replace(",", ".")
-            document.getElementById("target-display").innerText = str(state["target"])
-            document.getElementById("lap-display").innerText = str(state["session_count"] // state["target"])
-
-            if state["current_user"]:
-                users = get_users()
-                u = users[state["current_user"]]
-                document.getElementById("user-badge").innerText = f"Akun: {u['fullname']} (@{state['current_user']})"
-                document.getElementById("btn-open-auth").classList.add("hidden")
-                document.getElementById("btn-logout").classList.remove("hidden")
-                document.getElementById("btn-open-specs").classList.remove("hidden")
-            else:
-                document.getElementById("user-badge").innerText = "Mode Tamu (Login untuk simpan data spesifikasi)"
-                document.getElementById("btn-open-auth").classList.remove("hidden")
-                document.getElementById("btn-logout").classList.add("hidden")
-                document.getElementById("btn-open-specs").classList.add("hidden")
-
-        def on_click_zikir(event):
-            state["session_count"] += 1
-            state["total_count"] += 1
-            sync_account_storage()
-            update_ui()
-
-            dev = document.getElementById("tasbih-device")
-            dev.classList.add("pulse-glow")
-            gems = document.querySelectorAll(".diamond-gem")
-            for g in gems:
-                g.classList.add("diamond-sparkle")
-
-            def remove_pulse():
-                dev.classList.remove("pulse-glow")
-                for g in gems:
-                    g.classList.remove("diamond-sparkle")
-
-            window.setTimeout(create_proxy(remove_pulse), 220)
-
-        def on_reset_session(event):
-            state["session_count"] = 0
-            sync_account_storage()
-            update_ui()
-
-        def on_reset_total(event):
-            if window.confirm("Yakin ingin mereset Total Zikir Keseluruhan menjadi 0?"):
-                state["total_count"] = 0
-                state["session_count"] = 0
-                sync_account_storage()
-                update_ui()
-
-        def on_change_zikir(event):
-            val = document.getElementById("zikir-select").value
-            item = ZIKIR_DATA[val]
-            document.getElementById("zikir-arab").innerText = item["arab"]
-            document.getElementById("zikir-latin").innerText = item["latin"]
-            state["target"] = item["target"]
-            update_ui()
-
-        def switch_auth_mode(mode):
-            state["auth_mode"] = mode
-            document.getElementById("auth-msg").innerText = ""
-            if mode == "register":
-                document.getElementById("auth-title").innerText = "Daftar Akun Baru"
-                document.getElementById("field-fullname").classList.remove("hidden")
-                document.getElementById("btn-submit-auth").innerText = "Daftar & Masuk"
-                document.getElementById("tab-register").className = "py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white"
-                document.getElementById("tab-login").className = "py-1.5 text-xs font-semibold rounded-lg text-slate-300"
-            else:
-                document.getElementById("auth-title").innerText = "Masuk ke Akun Tasbih"
-                document.getElementById("field-fullname").classList.add("hidden")
-                document.getElementById("btn-submit-auth").innerText = "Masuk Sekarang"
-                document.getElementById("tab-login").className = "py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white"
-                document.getElementById("tab-register").className = "py-1.5 text-xs font-semibold rounded-lg text-slate-300"
-
-        def on_submit_auth(event):
-            uname = document.getElementById("input-username").value.strip().lower()
-            pwd = document.getElementById("input-password").value.strip()
-            fullname = document.getElementById("input-fullname").value.strip()
-            msg = document.getElementById("auth-msg")
-
-            if not uname or not pwd:
-                msg.innerText = "Username dan password wajib diisi."
-                return
-
-            users = get_users()
-            now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-
-            if state["auth_mode"] == "register":
-                if not fullname:
-                    msg.innerText = "Nama lengkap wajib diisi untuk pendaftaran."
-                    return
-                if uname in users:
-                    msg.innerText = "Username sudah terdaftar, silakan pilih yang lain."
-                    return
-                users[uname] = {
-                    "fullname": fullname,
-                    "password": pwd,
-                    "created_at": now_str,
-                    "last_active": now_str,
-                    "login_count": 1,
-                    "session_count": 0,
-                    "total_count": 0,
-                    "device_specs": detect_device_specs(),
-                    "theme": {
-                        "shape": state["shape"],
-                        "color": state["color"],
-                        "texture": state["texture"],
-                        "diamonds": state["diamonds"]
-                    }
-                }
-                save_users(users)
-                state["current_user"] = uname
-                state["session_count"] = 0
-                state["total_count"] = 0
-            else:
-                if uname not in users or users[uname]["password"] != pwd:
-                    msg.innerText = "Username atau password salah."
-                    return
-                users[uname]["login_count"] = users[uname].get("login_count", 0) + 1
-                users[uname]["last_active"] = now_str
-                users[uname]["device_specs"] = detect_device_specs()
-                save_users(users)
-
-                state["current_user"] = uname
-                state["session_count"] = users[uname].get("session_count", 0)
-                state["total_count"] = users[uname].get("total_count", 0)
-                th = users[uname].get("theme", {})
-                state["shape"] = th.get("shape", "shape-classic")
-                state["color"] = th.get("color", "emerald")
-                state["texture"] = th.get("texture", "tex-glossy")
-                state["diamonds"] = th.get("diamonds", 24)
-                apply_visuals()
-
-            localStorage.setItem("tasbih_active_user", uname)
-            document.getElementById("modal-auth").classList.add("hidden")
-            document.getElementById("modal-auth").classList.remove("flex")
-            update_ui()
-
-        def on_logout(event):
-            state["current_user"] = None
-            state["session_count"] = 0
-            state["total_count"] = int(localStorage.getItem("tasbih_guest_total") or 0)
-            localStorage.removeItem("tasbih_active_user")
-            update_ui()
-
-        def on_open_specs(event):
-            if not state["current_user"]:
-                return
-            users = get_users()
-            u = users[state["current_user"]]
-            sp = u.get("device_specs", {})
-            th = u.get("theme", {})
-
-            html = f"""
-            <div class="bg-slate-800/80 p-3.5 rounded-xl border border-slate-700 space-y-1.5">
-                <p class="text-sky-400 font-bold uppercase tracking-wider text-[11px]">1. Identitas & Statistik Akun</p>
-                <p><strong>Nama Lengkap:</strong> {u['fullname']}</p>
-                <p><strong>Username:</strong> @{state['current_user']}</p>
-                <p><strong>Waktu Daftar:</strong> {u['created_at']}</p>
-                <p><strong>Terakhir Aktif:</strong> {u['last_active']}</p>
-                <p><strong>Jumlah Login:</strong> {u.get('login_count', 1)} kali</p>
-                <p><strong>Total Zikir Tercatat:</strong> <span class="text-emerald-400 font-bold">{u['total_count']} kali</span></p>
-            </div>
-            <div class="bg-slate-800/80 p-3.5 rounded-xl border border-slate-700 space-y-1.5">
-                <p class="text-amber-400 font-bold uppercase tracking-wider text-[11px]">2. Spesifikasi Perangkat Pengguna</p>
-                <p><strong>Sistem Operasi:</strong> {sp.get('os', '-')}</p>
-                <p><strong>Platform Browser:</strong> {sp.get('platform', '-')}</p>
-                <p><strong>Resolusi Layar:</strong> {sp.get('resolusi_layar', '-')}</p>
-                <p><strong>Core CPU Terdeteksi:</strong> {sp.get('cpu_cores', '-')} Core</p>
-                <p><strong>Bahasa Sistem:</strong> {sp.get('bahasa', '-')}</p>
-                <p class="text-[11px] text-slate-400 break-all"><strong>User-Agent:</strong> {sp.get('user_agent', '-')}</p>
-            </div>
-            <div class="bg-slate-800/80 p-3.5 rounded-xl border border-slate-700 space-y-1.5">
-                <p class="text-emerald-400 font-bold uppercase tracking-wider text-[11px]">3. Konfigurasi Fisik Tasbih Aktif</p>
-                <p><strong>Bentuk:</strong> {th.get('shape', '-')}</p>
-                <p><strong>Tema Cahaya Pinggir:</strong> {th.get('color', '-')}</p>
-                <p><strong>Tekstur Bodi:</strong> {th.get('texture', '-')}</p>
-                <p><strong>Jumlah Berlian Bezel:</strong> {th.get('diamonds', 0)} Butir</p>
-            </div>
-            """
-            document.getElementById("specs-content").innerHTML = html
-            m = document.getElementById("modal-specs")
-            m.classList.remove("hidden")
-            m.classList.add("flex")
-
-        def on_save_theme(event):
-            state["shape"] = document.getElementById("opt-shape").value
-            state["color"] = document.getElementById("opt-color").value
-            state["texture"] = document.getElementById("opt-texture").value
-            state["diamonds"] = int(document.getElementById("opt-diamonds").value)
-            apply_visuals()
-            sync_account_storage()
-            m = document.getElementById("modal-theme")
-            m.classList.add("hidden")
-            m.classList.remove("flex")
-
-        def open_modal(modal_id):
-            m = document.getElementById(modal_id)
-            m.classList.remove("hidden")
-            m.classList.add("flex")
-
-        def close_modal(modal_id):
-            m = document.getElementById(modal_id)
-            m.classList.add("hidden")
-            m.classList.remove("flex")
-
-        document.getElementById("btn-count").addEventListener("click", create_proxy(on_click_zikir))
-        document.getElementById("btn-reset-session").addEventListener("click", create_proxy(on_reset_session))
-        document.getElementById("btn-reset-total").addEventListener("click", create_proxy(on_reset_total))
-        document.getElementById("zikir-select").addEventListener("change", create_proxy(on_change_zikir))
-
-        document.getElementById("btn-open-auth").addEventListener("click", create_proxy(lambda e: open_modal("modal-auth")))
-        document.getElementById("close-auth").addEventListener("click", create_proxy(lambda e: close_modal("modal-auth")))
-        document.getElementById("tab-login").addEventListener("click", create_proxy(lambda e: switch_auth_mode("login")))
-        document.getElementById("tab-register").addEventListener("click", create_proxy(lambda e: switch_auth_mode("register")))
-        document.getElementById("btn-submit-auth").addEventListener("click", create_proxy(on_submit_auth))
-        document.getElementById("btn-logout").addEventListener("click", create_proxy(on_logout))
-
-        document.getElementById("btn-open-specs").addEventListener("click", create_proxy(on_open_specs))
-        document.getElementById("close-specs").addEventListener("click", create_proxy(lambda e: close_modal("modal-specs")))
-
-        document.getElementById("btn-open-theme").addEventListener("click", create_proxy(lambda e: open_modal("modal-theme")))
-        document.getElementById("close-theme").addEventListener("click", create_proxy(lambda e: close_modal("modal-theme")))
-        document.getElementById("btn-save-theme").addEventListener("click", create_proxy(on_save_theme))
-
-        saved_user = localStorage.getItem("tasbih_active_user")
-        users_db = get_users()
-        if saved_user and saved_user in users_db:
-            state["current_user"] = saved_user
-            state["session_count"] = users_db[saved_user].get("session_count", 0)
-            state["total_count"] = users_db[saved_user].get("total_count", 0)
-            th = users_db[saved_user].get("theme", {})
-            state["shape"] = th.get("shape", "shape-classic")
-            state["color"] = th.get("color", "emerald")
-            state["texture"] = th.get("texture", "tex-glossy")
-            state["diamonds"] = th.get("diamonds", 24)
-        else:
-            state["total_count"] = int(localStorage.getItem("tasbih_guest_total") or 0)
-
-        apply_visuals()
-        update_ui()
-    </script>
+    <script type="py" src="main.py"></script>
 </body>
 </html>
